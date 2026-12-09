@@ -1,6 +1,7 @@
 package test
 
 import (
+	"os"
 	"testing"
 
 	"github.com/elevenode/terraform-provider-expo/internal/eas/internal/api/app"
@@ -35,6 +36,10 @@ func TestAppGetByFullName(t *testing.T) {
 }
 
 func TestAppCreate(t *testing.T) {
+	// The test token can't delete apps, so each run would leak one toward the account's project limit.
+	if os.Getenv("EXPO_TEST_CREATE_APP") == "" {
+		t.Skip("set EXPO_TEST_CREATE_APP to create a throwaway app")
+	}
 	inputData := app.CreateData{
 		AccountId: utils.AccountId,
 		Name:      utils.GenerateRandomString(10),
