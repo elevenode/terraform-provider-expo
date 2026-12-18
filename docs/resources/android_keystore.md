@@ -20,6 +20,29 @@ resource "expo_android_keystore" "release" {
   key_password      = var.key_password
 }
 
+# Or let the provider build the keystore from a key and certificate.
+resource "tls_private_key" "upload" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
+}
+
+resource "tls_self_signed_cert" "upload" {
+  private_key_pem       = tls_private_key.upload.private_key_pem
+  validity_period_hours = 24 * 365 * 30
+  allowed_uses          = ["digital_signature"]
+
+  subject {
+    common_name = "My App"
+  }
+}
+
+resource "expo_android_keystore" "generated" {
+  private_key_pem   = tls_private_key.upload.private_key_pem
+  certificate_pem   = tls_self_signed_cert.upload.cert_pem
+  keystore_password = var.keystore_password
+  key_alias         = "upload"
+}
+
 output "release_sha1" {
   value = expo_android_keystore.release.sha1_certificate_fingerprint
 }
@@ -30,13 +53,15 @@ output "release_sha1" {
 
 ### Required
 
-- `key_alias` (String) Alias of the signing key inside the keystore.
-- `keystore_base64` (String, Sensitive) Base64-encoded keystore file (`.jks` / `.keystore`), e.g. `filebase64("release.jks")`.
+- `key_alias` (String) Alias of the signing key inside the keystore. With `private_key_pem`, the alias written into the generated keystore (JKS aliases are lower case).
 - `keystore_password` (String, Sensitive) Password of the keystore.
 
 ### Optional
 
+- `certificate_pem` (String) Signing certificate in PEM format for `private_key_pem`, e.g. `tls_self_signed_cert.upload.cert_pem`.
 - `key_password` (String, Sensitive) Password of the signing key. Omit if it is the same as the keystore password.
+- `keystore_base64` (String, Sensitive) Base64-encoded keystore file (`.jks` / `.keystore`), e.g. `filebase64("release.jks")`. Conflicts with `private_key_pem`.
+- `private_key_pem` (String, Sensitive) Private key in PEM format (PKCS#8, PKCS#1 RSA or EC), e.g. `tls_private_key.upload.private_key_pem`. The provider builds a JKS keystore holding it under `key_alias`.
 
 ### Read-Only
 

@@ -13,9 +13,24 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 	var diags diag.Diagnostics
 	client := m.(*client.EASClient)
 
+	keystoreBase64 := d.Get("keystore_base64").(string)
+	if keystoreBase64 == "" {
+		built, err := jksFromPEM(
+			d.Get("private_key_pem").(string),
+			d.Get("certificate_pem").(string),
+			d.Get("key_alias").(string),
+			d.Get("keystore_password").(string),
+			d.Get("key_password").(string),
+		)
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		keystoreBase64 = built
+	}
+
 	input := eas.CreateAndroidKeystoreData{
 		AccountId:        client.AccountId,
-		KeystoreBase64:   d.Get("keystore_base64").(string),
+		KeystoreBase64:   keystoreBase64,
 		KeystorePassword: d.Get("keystore_password").(string),
 		KeyAlias:         d.Get("key_alias").(string),
 		KeyPassword:      d.Get("key_password").(string),
