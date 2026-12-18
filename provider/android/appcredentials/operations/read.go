@@ -2,6 +2,7 @@ package operations
 
 import (
 	"context"
+	"errors"
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
@@ -20,6 +21,11 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 
 	data, err := client.Android.AppCredentials.Get(input)
 
+	if errors.Is(err, eas.ErrNotFound) {
+		// Deleted outside Terraform: drop it from state so the next plan recreates it.
+		d.SetId("")
+		return nil
+	}
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -38,8 +44,12 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	if err := d.Set("google_service_account_key_id", data.GoogleServiceAccountKeyId); err != nil {
 		diags = append(diags, diag.FromErr(err)...)
 	}
-	if err := d.Set("fcm_key", data.FCMKey); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
+	// With fcm_key_wo the key must stay out of state, so only the regular
+	// fcm_key argument is refreshed from EAS.
+	if _, writeOnly := d.GetOk("fcm_key_wo_version"); !writeOnly {
+		if err := d.Set("fcm_key", data.FCMKey); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
 
 	buildCredentials := []map[string]any{}

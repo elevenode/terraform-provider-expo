@@ -3,6 +3,7 @@ package provisioningprofile
 import (
 	"fmt"
 
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
 	"github.com/elevenode/terraform-provider-expo/internal/eas/internal/utils"
 )
 
@@ -49,5 +50,5 @@ func findProvisioningProfileById(provisioningProfiles []data, id string) (*Data,
 			}, nil
 		}
 	}
-	return nil, fmt.Errorf("couldn't find provisioning profile with id %s", id)
+	return nil, fmt.Errorf("couldn't find provisioning profile with id %s: %w", id, errs.ErrNotFound)
 }

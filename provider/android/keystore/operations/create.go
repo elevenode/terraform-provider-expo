@@ -5,6 +5,7 @@ import (
 
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
+	"github.com/elevenode/terraform-provider-expo/internal/writeonly"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -13,14 +14,23 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 	var diags diag.Diagnostics
 	client := m.(*client.EASClient)
 
-	keystoreBase64 := d.Get("keystore_base64").(string)
+	secrets := map[string]string{}
+	for _, attr := range []string{"keystore_base64", "private_key_pem", "keystore_password", "key_password"} {
+		value, valueDiags := writeonly.StringOr(d, attr+"_wo", attr)
+		if valueDiags.HasError() {
+			return valueDiags
+		}
+		secrets[attr] = value
+	}
+
+	keystoreBase64 := secrets["keystore_base64"]
 	if keystoreBase64 == "" {
 		built, err := jksFromPEM(
-			d.Get("private_key_pem").(string),
+			secrets["private_key_pem"],
 			d.Get("certificate_pem").(string),
 			d.Get("key_alias").(string),
-			d.Get("keystore_password").(string),
-			d.Get("key_password").(string),
+			secrets["keystore_password"],
+			secrets["key_password"],
 		)
 		if err != nil {
 			return diag.FromErr(err)
@@ -31,9 +41,9 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 	input := eas.CreateAndroidKeystoreData{
 		AccountId:        client.AccountId,
 		KeystoreBase64:   keystoreBase64,
-		KeystorePassword: d.Get("keystore_password").(string),
+		KeystorePassword: secrets["keystore_password"],
 		KeyAlias:         d.Get("key_alias").(string),
-		KeyPassword:      d.Get("key_password").(string),
+		KeyPassword:      secrets["key_password"],
 	}
 
 	data, err := client.Android.Keystore.Create(input)

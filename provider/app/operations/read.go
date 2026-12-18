@@ -2,7 +2,9 @@ package operations
 
 import (
 	"context"
+	"errors"
 	"github.com/elevenode/terraform-provider-expo/internal/client"
+	"github.com/elevenode/terraform-provider-expo/internal/eas"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -15,6 +17,11 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	d.SetId(id)
 	data, err := client.App.Get(id)
 
+	if errors.Is(err, eas.ErrNotFound) {
+		// Deleted outside Terraform: drop it from state so the next plan recreates it.
+		d.SetId("")
+		return nil
+	}
 	if err != nil {
 		return diag.FromErr(err)
 	}

@@ -1,6 +1,10 @@
 package accountvariable
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
+)
 
 type accountById struct {
 	Data []Data `json:"environmentVariablesIncludingSensitive"`
@@ -55,5 +59,5 @@ func findById(variables []Data, id string) (*Data, error) {
 			return &variable, nil
 		}
 	}
-	return nil, fmt.Errorf("couldn't find variable with id %s", id)
+	return nil, fmt.Errorf("couldn't find variable with id %s: %w", id, errs.ErrNotFound)
 }

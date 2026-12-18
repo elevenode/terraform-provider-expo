@@ -2,6 +2,7 @@ package operations
 
 import (
 	"context"
+	"errors"
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
@@ -20,6 +21,11 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 
 	data, err := client.AppVariable.Get(input)
 
+	if errors.Is(err, eas.ErrNotFound) {
+		// Deleted outside Terraform: drop it from state so the next plan recreates it.
+		d.SetId("")
+		return nil
+	}
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -32,8 +38,12 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	if err := d.Set("name", data.Name); err != nil {
 		diags = append(diags, diag.FromErr(err)...)
 	}
-	if err := d.Set("value", data.Value); err != nil {
-		diags = append(diags, diag.FromErr(err)...)
+	// With value_wo the value must stay out of state, so only the regular
+	// value argument is refreshed from EAS.
+	if _, writeOnly := d.GetOk("value_wo_version"); !writeOnly {
+		if err := d.Set("value", data.Value); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 	}
 	if err := d.Set("visibility", data.Visibility); err != nil {
 		diags = append(diags, diag.FromErr(err)...)

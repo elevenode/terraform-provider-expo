@@ -39,6 +39,9 @@ resource "expo_android_app_credentials" "this" {
 
   # Optional: service account key JSON used for FCM V1 push notifications.
   fcm_key = file("${path.module}/fcm-service-account.json")
+  # Or, with Terraform 1.11 or later, keep the key out of the state:
+  #   fcm_key_wo         = file("${path.module}/fcm-service-account.json")
+  #   fcm_key_wo_version = 1
 
   build_credentials {
     name        = "Default"
@@ -57,8 +60,12 @@ resource "expo_android_app_credentials" "this" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `build_credentials` (Block List) EAS Android Build Credentials (see [below for nested schema](#nestedblock--build_credentials))
-- `fcm_key` (String, Sensitive) JSON contents of the Google service account key used for FCM V1 push notifications.
+- `fcm_key` (String, Sensitive) JSON contents of the Google service account key used for FCM V1 push notifications. The key is stored in the Terraform state; use `fcm_key_wo` to keep it out. Conflicts with `fcm_key_wo`.
+- `fcm_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `fcm_key`: the key is uploaded to EAS but never stored in the Terraform plan or state. Requires Terraform 1.11 or later and `fcm_key_wo_version`. Conflicts with `fcm_key`.
+- `fcm_key_wo_version` (Number) Version of `fcm_key_wo`. Terraform cannot detect changes to a write-only argument, so change this number (e.g. increment it) to upload a new FCM key. Like a change to `fcm_key`, changing it replaces the app credentials.
 - `google_service_account_key_id` (String) EAS Id of the Google Service Account Key used for Play Store submissions. Use the `id` of an `expo_google_service_account_key` resource (to upload a key) or data source (to look up one already in EAS).
 
 ### Read-Only

@@ -3,12 +3,12 @@
 page_title: "expo_android_keystore Resource - terraform-provider-expo"
 subcategory: ""
 description: |-
-  Uploads an Android upload/signing keystore to the EAS account. Reference its id from expo_android_app_credentials.build_credentials.keystore_id. EAS has no API to read a keystore back by id, so changes made outside Terraform are not detected; every argument forces a new keystore.
+  Uploads an Android upload/signing keystore to the EAS account. Reference its id from expo_android_app_credentials.build_credentials.keystore_id. EAS has no API to read a keystore back by id, so changes made outside Terraform are not detected; every argument forces a new keystore. Use the _wo arguments (Terraform 1.11 or later) to keep the keystore and its passwords out of the Terraform state.
 ---
 
 # expo_android_keystore (Resource)
 
-Uploads an Android upload/signing keystore to the EAS account. Reference its `id` from `expo_android_app_credentials.build_credentials.keystore_id`. EAS has no API to read a keystore back by id, so changes made outside Terraform are not detected; every argument forces a new keystore.
+Uploads an Android upload/signing keystore to the EAS account. Reference its `id` from `expo_android_app_credentials.build_credentials.keystore_id`. EAS has no API to read a keystore back by id, so changes made outside Terraform are not detected; every argument forces a new keystore. Use the `_wo` arguments (Terraform 1.11 or later) to keep the keystore and its passwords out of the Terraform state.
 
 ## Example Usage
 
@@ -43,6 +43,17 @@ resource "expo_android_keystore" "generated" {
   key_alias         = "upload"
 }
 
+# Write-only secrets (Terraform 1.11 or later): the keystore and passwords are
+# uploaded but never stored in the plan or state. Bump secrets_wo_version to
+# upload a new keystore from them.
+resource "expo_android_keystore" "write_only" {
+  keystore_base64_wo   = filebase64("${path.module}/release.jks")
+  keystore_password_wo = var.keystore_password
+  key_alias            = "upload"
+  key_password_wo      = var.key_password
+  secrets_wo_version   = 1
+}
+
 output "release_sha1" {
   value = expo_android_keystore.release.sha1_certificate_fingerprint
 }
@@ -54,14 +65,21 @@ output "release_sha1" {
 ### Required
 
 - `key_alias` (String) Alias of the signing key inside the keystore. With `private_key_pem`, the alias written into the generated keystore (JKS aliases are lower case).
-- `keystore_password` (String, Sensitive) Password of the keystore.
 
 ### Optional
 
-- `certificate_pem` (String) Signing certificate in PEM format for `private_key_pem`, e.g. `tls_self_signed_cert.upload.cert_pem`.
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
+- `certificate_pem` (String) Signing certificate in PEM format for `private_key_pem` / `private_key_pem_wo`, e.g. `tls_self_signed_cert.upload.cert_pem`.
 - `key_password` (String, Sensitive) Password of the signing key. Omit if it is the same as the keystore password.
-- `keystore_base64` (String, Sensitive) Base64-encoded keystore file (`.jks` / `.keystore`), e.g. `filebase64("release.jks")`. Conflicts with `private_key_pem`.
-- `private_key_pem` (String, Sensitive) Private key in PEM format (PKCS#8, PKCS#1 RSA or EC), e.g. `tls_private_key.upload.private_key_pem`. The provider builds a JKS keystore holding it under `key_alias`.
+- `key_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `key_password`, never stored in the Terraform plan or state. Requires Terraform 1.11 or later and `secrets_wo_version`.
+- `keystore_base64` (String, Sensitive) Base64-encoded keystore file (`.jks` / `.keystore`), e.g. `filebase64("release.jks")`. Exactly one of `keystore_base64`, `private_key_pem`, `keystore_base64_wo` or `private_key_pem_wo` must be set.
+- `keystore_base64_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `keystore_base64`, never stored in the Terraform plan or state. Requires Terraform 1.11 or later and `secrets_wo_version`.
+- `keystore_password` (String, Sensitive) Password of the keystore. Exactly one of `keystore_password` or `keystore_password_wo` must be set.
+- `keystore_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `keystore_password`, never stored in the Terraform plan or state. Requires Terraform 1.11 or later and `secrets_wo_version`.
+- `private_key_pem` (String, Sensitive) Private key in PEM format (PKCS#8, PKCS#1 RSA or EC), e.g. `tls_private_key.upload.private_key_pem`. The provider builds a JKS keystore holding it under `key_alias`. Requires `certificate_pem`.
+- `private_key_pem_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `private_key_pem`, never stored in the Terraform plan or state. Requires `certificate_pem`. Requires Terraform 1.11 or later and `secrets_wo_version`.
+- `secrets_wo_version` (Number) Version of the `_wo` arguments. Terraform cannot detect changes to write-only arguments, so change this number (e.g. increment it) to upload a new keystore from them. Changing it replaces the keystore.
 
 ### Read-Only
 

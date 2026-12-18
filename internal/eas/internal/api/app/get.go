@@ -1,6 +1,10 @@
 package app
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
+)
 
 type getResponse struct {
 	Data *Data `json:"appByAppId"`
@@ -21,8 +25,15 @@ func (service *service) Get(id string) (*Data, error) {
 
 	var response getResponse
 	err := service.graphql.Query(getQuery, variables, &response)
+	if err != nil {
+		return nil, err
+	}
 
-	return response.Data, err
+	if response.Data == nil {
+		return nil, fmt.Errorf("couldn't find app with id %s: %w", id, errs.ErrNotFound)
+	}
+
+	return response.Data, nil
 }
 
 const getByFullNameQuery = `
@@ -51,10 +62,13 @@ func (service *service) GetByFullName(fullName string) (*Data, error) {
 
 	var response getByFullNameResponse
 	err := service.graphql.Query(getByFullNameQuery, variables, &response)
-
-	if response.App == nil {
-		return nil, fmt.Errorf("app not found")
+	if err != nil {
+		return nil, err
 	}
 
-	return response.App.Data, err
+	if response.App == nil || response.App.Data == nil {
+		return nil, fmt.Errorf("couldn't find app %s: %w", fullName, errs.ErrNotFound)
+	}
+
+	return response.App.Data, nil
 }

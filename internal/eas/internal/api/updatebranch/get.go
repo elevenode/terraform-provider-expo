@@ -1,6 +1,10 @@
 package updatebranch
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
+)
 
 type branchByAppId struct {
 	Data *Data `json:"updateBranchByName"`
@@ -42,7 +46,7 @@ func (service *service) GetByName(data GetByNameData) (*Data, error) {
 	}
 
 	if response.App.ById.Data == nil {
-		return nil, fmt.Errorf("couldn't find branch with name %s on app %s", data.Name, data.AppId)
+		return nil, fmt.Errorf("couldn't find branch with name %s on app %s: %w", data.Name, data.AppId, errs.ErrNotFound)
 	}
 
 	return response.App.ById.Data, nil

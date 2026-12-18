@@ -27,9 +27,10 @@ func Provider() *schema.Provider {
 	return &schema.Provider{
 		Schema: map[string]*schema.Schema{
 			"token": {
-				Description: "Expo personal access token or robot access token. You can set this via `EXPO TOKEN` environment variable.",
+				Description: "Expo personal access token or robot access token. You can set this via `EXPO_TOKEN` environment variable.",
 				Type:        schema.TypeString,
 				Optional:    true,
+				Sensitive:   true,
 				DefaultFunc: schema.EnvDefaultFunc("EXPO_TOKEN", ""),
 			},
 			"account_name": {
@@ -76,7 +77,7 @@ func Provider() *schema.Provider {
 				diags = append(diags, diag.Diagnostic{
 					Severity: diag.Error,
 					Summary:  "account_name value cannot be an empty string",
-					Detail:   "set the token value in the provider configuration or via the EXPO_ACCOUNT_NAME environment variable",
+					Detail:   "set the account_name value in the provider configuration or via the EXPO_ACCOUNT_NAME environment variable",
 				})
 			}
 
