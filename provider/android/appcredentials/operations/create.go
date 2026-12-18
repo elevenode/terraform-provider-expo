@@ -5,6 +5,7 @@ import (
 
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
+	"github.com/elevenode/terraform-provider-expo/internal/writeonly"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -39,7 +40,16 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 		diags = append(diags, diag.FromErr(err)...)
 	}
 
-	if fcmKey := d.Get("fcm_key").(string); fcmKey != "" {
+	fcmKeyWo, woDiags := writeonly.String(d, "fcm_key_wo")
+	if woDiags.HasError() {
+		return append(diags, woDiags...)
+	}
+	fcmKey := d.Get("fcm_key").(string)
+	if fcmKeyWo != "" {
+		fcmKey = fcmKeyWo
+	}
+
+	if fcmKey != "" {
 		fcmKeyInput := eas.CreateFCMKey{
 			KeyJson:          fcmKey,
 			AppCredentialsId: data.Id,
@@ -50,8 +60,11 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 			return append(diags, diag.FromErr(err)...)
 		}
 
-		if err := d.Set("fcm_key", dataFcmKey.KeyJson); err != nil {
-			diags = append(diags, diag.FromErr(err)...)
+		// A key given through fcm_key_wo must stay out of state.
+		if fcmKeyWo == "" {
+			if err := d.Set("fcm_key", dataFcmKey.KeyJson); err != nil {
+				diags = append(diags, diag.FromErr(err)...)
+			}
 		}
 	}
 

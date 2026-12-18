@@ -1,6 +1,10 @@
 package appcredentials
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
+)
 
 type appByAppId struct {
 	Data []data `json:"androidAppCredentials"`
@@ -55,5 +59,5 @@ func findById(data []data, id string) (*Data, error) {
 			return &data, nil
 		}
 	}
-	return nil, fmt.Errorf("couldn't find app credentials with id %s", id)
+	return nil, fmt.Errorf("couldn't find app credentials with id %s: %w", id, errs.ErrNotFound)
 }

@@ -24,6 +24,9 @@ resource "expo_android_app_credentials" "this" {
 
   # Optional: service account key JSON used for FCM V1 push notifications.
   fcm_key = file("${path.module}/fcm-service-account.json")
+  # Or, with Terraform 1.11 or later, keep the key out of the state:
+  #   fcm_key_wo         = file("${path.module}/fcm-service-account.json")
+  #   fcm_key_wo_version = 1
 
   build_credentials {
     name        = "Default"

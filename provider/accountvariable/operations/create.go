@@ -5,6 +5,7 @@ import (
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
+	"github.com/elevenode/terraform-provider-expo/internal/writeonly"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -13,7 +14,10 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 	client := m.(*client.EASClient)
 
 	name := d.Get("name").(string)
-	value := d.Get("value").(string)
+	value, diags := writeonly.StringOr(d, "value_wo", "value")
+	if diags.HasError() {
+		return diags
+	}
 	visibility := d.Get("visibility").(string)
 
 	set := d.Get("environments").(*schema.Set).List()
@@ -38,6 +42,5 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 	}
 	d.SetId(data.Id)
 
-	var diags diag.Diagnostics
 	return diags
 }

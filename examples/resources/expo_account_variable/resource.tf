@@ -6,3 +6,13 @@ resource "expo_account_variable" "this" {
   visibility   = "SECRET"
   environments = ["production"]
 }
+
+# Write-only value (Terraform 1.11 or later): the secret is sent to EAS but is
+# never stored in the plan or state. Bump value_wo_version to send a new value.
+resource "expo_account_variable" "secret" {
+  name             = "SENTRY_AUTH_TOKEN"
+  value_wo         = var.sentry_auth_token
+  value_wo_version = 1
+  visibility       = "SECRET"
+  environments     = ["production"]
+}

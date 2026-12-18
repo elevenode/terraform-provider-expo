@@ -2,6 +2,7 @@ package operations
 
 import (
 	"context"
+	"errors"
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
@@ -19,6 +20,11 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	}
 	data, err := client.Apple.AppCredentials.Get(input)
 
+	if errors.Is(err, eas.ErrNotFound) {
+		// Deleted outside Terraform: drop it from state so the next plan recreates it.
+		d.SetId("")
+		return nil
+	}
 	if err != nil {
 		return diag.FromErr(err)
 	}

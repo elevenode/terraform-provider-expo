@@ -1,6 +1,10 @@
 package appvariable
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
+)
 
 type appById struct {
 	Data []Data `json:"environmentVariablesIncludingSensitive"`
@@ -59,7 +63,7 @@ func findByName(variables []Data, name string) (*Data, error) {
 			return &variable, nil
 		}
 	}
-	return nil, fmt.Errorf("couldn't find variable with name %s", name)
+	return nil, fmt.Errorf("couldn't find variable with name %s: %w", name, errs.ErrNotFound)
 }
 
 func findById(variables []Data, id string) (*Data, error) {
@@ -68,5 +72,5 @@ func findById(variables []Data, id string) (*Data, error) {
 			return &variable, nil
 		}
 	}
-	return nil, fmt.Errorf("couldn't find variable with id %s", id)
+	return nil, fmt.Errorf("couldn't find variable with id %s: %w", id, errs.ErrNotFound)
 }

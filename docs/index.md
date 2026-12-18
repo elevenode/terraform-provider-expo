@@ -32,4 +32,4 @@ provider "expo" {
 ### Optional
 
 - `account_name` (String) Expo user/organization account name. You can set this via `EXPO_ACCOUNT_NAME` environment variable.
-- `token` (String) Expo personal access token or robot access token. You can set this via `EXPO TOKEN` environment variable.
+- `token` (String, Sensitive) Expo personal access token or robot access token. You can set this via `EXPO_TOKEN` environment variable.

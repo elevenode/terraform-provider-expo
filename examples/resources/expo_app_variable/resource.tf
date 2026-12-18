@@ -26,3 +26,14 @@ resource "expo_app_variable" "google_services_json" {
 # The value can also come from another resource that exposes base64 file
 # content, such as google_firebase_android_app_config.config_file_contents:
 #   value = data.google_firebase_android_app_config.this.config_file_contents
+
+# Write-only value (Terraform 1.11 or later): the secret is sent to EAS but is
+# never stored in the plan or state. Bump value_wo_version to send a new value.
+resource "expo_app_variable" "api_secret" {
+  app_id           = expo_app.this.id
+  name             = "API_SECRET"
+  value_wo         = var.api_secret
+  value_wo_version = 1
+  visibility       = "SECRET"
+  environments     = ["production"]
+}

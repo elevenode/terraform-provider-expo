@@ -3,6 +3,7 @@ package appidentifier
 import (
 	"fmt"
 
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
 	"github.com/elevenode/terraform-provider-expo/internal/eas/internal/utils"
 )
 
@@ -43,5 +44,5 @@ func findBundleIdentifierByIdentifier(identifiers []Data, identifier string) (*D
 			return &bundleIdentifier, nil
 		}
 	}
-	return nil, fmt.Errorf("couldn't find bundle identifier with identifier %s", identifier)
+	return nil, fmt.Errorf("couldn't find bundle identifier with identifier %s: %w", identifier, errs.ErrNotFound)
 }

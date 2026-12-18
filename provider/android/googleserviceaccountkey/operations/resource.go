@@ -2,9 +2,11 @@ package operations
 
 import (
 	"context"
+	"errors"
 
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
+	"github.com/elevenode/terraform-provider-expo/internal/writeonly"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -12,9 +14,14 @@ import (
 func ResourceCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	client := m.(*client.EASClient)
 
+	keyJson, diags := writeonly.StringOr(d, "key_json_wo", "key_json")
+	if diags.HasError() {
+		return diags
+	}
+
 	data, err := client.Android.GoogleServiceAccountKey.Create(eas.CreateGoogleServiceAccountKeyData{
 		AccountId: client.AccountId,
-		KeyJson:   d.Get("key_json").(string),
+		KeyJson:   keyJson,
 	})
 	if err != nil {
 		return diag.FromErr(err)
@@ -29,6 +36,11 @@ func ResourceRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagn
 	client := m.(*client.EASClient)
 
 	data, err := client.Android.GoogleServiceAccountKey.Get(d.Id())
+	if errors.Is(err, eas.ErrNotFound) {
+		// Deleted outside Terraform: drop it from state so the next plan recreates it.
+		d.SetId("")
+		return nil
+	}
 	if err != nil {
 		return diag.FromErr(err)
 	}

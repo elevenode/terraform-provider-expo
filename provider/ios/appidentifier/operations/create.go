@@ -2,6 +2,7 @@ package operations
 
 import (
 	"context"
+	"errors"
 	"github.com/elevenode/terraform-provider-expo/internal/client"
 
 	"github.com/elevenode/terraform-provider-expo/internal/eas"
@@ -19,6 +20,10 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 		Identifier: d.Get("identifier").(string),
 	}
 	getData, err := client.Apple.AppIdentifier.GetByIdentifier(getInput)
+
+	if err != nil && !errors.Is(err, eas.ErrNotFound) {
+		return diag.FromErr(err)
+	}
 
 	if err == nil {
 		d.SetId(getData.Id)

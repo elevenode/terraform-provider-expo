@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func Resource() *schema.Resource {
@@ -40,11 +41,12 @@ func Resource() *schema.Resource {
 				ForceNew:    true,
 			},
 			"fcm_key": {
-				Description: "JSON contents of the Google service account key used for FCM V1 push notifications.",
-				Type:        schema.TypeString,
-				Optional:    true,
-				Sensitive:   true,
-				ForceNew:    true,
+				Description:   "JSON contents of the Google service account key used for FCM V1 push notifications. The key is stored in the Terraform state; use `fcm_key_wo` to keep it out. Conflicts with `fcm_key_wo`.",
+				Type:          schema.TypeString,
+				Optional:      true,
+				Sensitive:     true,
+				ForceNew:      true,
+				ConflictsWith: []string{"fcm_key_wo"},
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					// If both are empty, they're equal
 					if strings.TrimSpace(old) == "" && strings.TrimSpace(new) == "" {
@@ -67,6 +69,24 @@ func Resource() *schema.Resource {
 					newNormalized := strings.Join(strings.Fields(new), "")
 					return oldNormalized == newNormalized
 				},
+			},
+			"fcm_key_wo": {
+				Description:   "Write-only alternative to `fcm_key`: the key is uploaded to EAS but never stored in the Terraform plan or state. Requires Terraform 1.11 or later and `fcm_key_wo_version`. Conflicts with `fcm_key`.",
+				Type:          schema.TypeString,
+				Optional:      true,
+				Sensitive:     true,
+				WriteOnly:     true,
+				ValidateFunc:  validation.StringIsJSON,
+				ConflictsWith: []string{"fcm_key"},
+				RequiredWith:  []string{"fcm_key_wo_version"},
+			},
+			"fcm_key_wo_version": {
+				Description:  "Version of `fcm_key_wo`. Terraform cannot detect changes to a write-only argument, so change this number (e.g. increment it) to upload a new FCM key. Like a change to `fcm_key`, changing it replaces the app credentials.",
+				Type:         schema.TypeInt,
+				Optional:     true,
+				ForceNew:     true,
+				RequiredWith: []string{"fcm_key_wo"},
+				ValidateFunc: validation.IntAtLeast(1),
 			},
 			"build_credentials": {
 				Description: "EAS Android Build Credentials",

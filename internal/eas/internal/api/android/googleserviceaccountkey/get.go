@@ -3,6 +3,7 @@ package googleserviceaccountkey
 import (
 	"fmt"
 
+	"github.com/elevenode/terraform-provider-expo/internal/eas/errs"
 	"github.com/elevenode/terraform-provider-expo/internal/eas/internal/utils"
 )
 
@@ -55,9 +56,9 @@ func findByProjectIdentifier(keys []Data, projectIdentifier string, clientEmail 
 	switch len(matches) {
 	case 0:
 		if clientEmail != "" {
-			return nil, fmt.Errorf("couldn't find google service account key with project identifier %s and client email %s", projectIdentifier, clientEmail)
+			return nil, fmt.Errorf("couldn't find google service account key with project identifier %s and client email %s: %w", projectIdentifier, clientEmail, errs.ErrNotFound)
 		}
-		return nil, fmt.Errorf("couldn't find google service account key with project identifier %s", projectIdentifier)
+		return nil, fmt.Errorf("couldn't find google service account key with project identifier %s: %w", projectIdentifier, errs.ErrNotFound)
 	case 1:
 		return &matches[0], nil
 	default:
@@ -95,6 +96,11 @@ func (s *service) Get(id string) (*Data, error) {
 	err := s.graphql.Query(getByIdQueryString, variables, &response)
 	if err != nil {
 		return nil, err
+	}
+
+	// A null byId decodes to an empty struct.
+	if response.GoogleServiceAccountKey.Data.Id == "" {
+		return nil, fmt.Errorf("couldn't find google service account key with id %s: %w", id, errs.ErrNotFound)
 	}
 
 	return &response.GoogleServiceAccountKey.Data, nil
