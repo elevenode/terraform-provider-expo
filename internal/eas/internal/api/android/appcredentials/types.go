@@ -51,6 +51,8 @@ type CreateData struct {
 }
 
 type Service interface {
+	SetFCMKey(SetFCMKeyData) (*string, error)
+	GetByIdentifier(GetByIdentifierData) (*Data, error)
 	Get(GetData) (*Data, error)
 	Create(CreateData) (*Data, error)
 	Delete(string) (*any, error)

@@ -60,14 +60,21 @@ func Create(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics
 			return append(diags, diag.FromErr(err)...)
 		}
 
+		if err := d.Set("fcm_google_service_account_key_id", dataFcmKey.Id); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
 		// A key given through fcm_key_wo must stay out of state.
 		if fcmKeyWo == "" {
 			if err := d.Set("fcm_key", dataFcmKey.KeyJson); err != nil {
 				diags = append(diags, diag.FromErr(err)...)
 			}
 		}
+	} else if key, ok := d.GetOk("fcm_google_service_account_key_id"); ok {
+		if _, err := client.Android.AppCredentials.SetFCMKey(eas.SetAndroidFCMKeyData{Id: d.Id(), KeyId: key.(string)}); err != nil {
+			_ = d.Set("fcm_google_service_account_key_id", nil)
+			return append(diags, diag.FromErr(err)...)
+		}
 	}
-
 	buildCredentials, err := createBuildCredentials(client, data.Id, d.Get("build_credentials").([]any))
 	if err != nil {
 		return append(diags, diag.FromErr(err)...)

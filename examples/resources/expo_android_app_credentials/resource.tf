@@ -27,6 +27,8 @@ resource "expo_android_app_credentials" "this" {
   # Or, with Terraform 1.11 or later, keep the key out of the state:
   #   fcm_key_wo         = file("${path.module}/fcm-service-account.json")
   #   fcm_key_wo_version = 1
+  # Or reference a separately uploaded key and rotate the link in place:
+  #   fcm_google_service_account_key_id = expo_google_service_account_key.push.id
 
   build_credentials {
     name        = "Default"

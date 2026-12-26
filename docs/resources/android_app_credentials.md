@@ -42,6 +42,8 @@ resource "expo_android_app_credentials" "this" {
   # Or, with Terraform 1.11 or later, keep the key out of the state:
   #   fcm_key_wo         = file("${path.module}/fcm-service-account.json")
   #   fcm_key_wo_version = 1
+  # Or reference a separately uploaded key and rotate the link in place:
+  #   fcm_google_service_account_key_id = expo_google_service_account_key.push.id
 
   build_credentials {
     name        = "Default"
@@ -63,6 +65,7 @@ resource "expo_android_app_credentials" "this" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `build_credentials` (Block List) EAS Android Build Credentials (see [below for nested schema](#nestedblock--build_credentials))
+- `fcm_google_service_account_key_id` (String) EAS ID of an existing Google service account key for FCM V1. Changing the ID updates credentials in place. EAS cannot unset this key, so removing the argument keeps the current key. Conflicts with `fcm_key` and `fcm_key_wo`. To switch from either JSON input, first remove the credentials from state without destroying them and re-import them before using this ID.
 - `fcm_key` (String, Sensitive) JSON contents of the Google service account key used for FCM V1 push notifications. The key is stored in the Terraform state; use `fcm_key_wo` to keep it out. Conflicts with `fcm_key_wo`.
 - `fcm_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `fcm_key`: the key is uploaded to EAS but never stored in the Terraform plan or state. Requires Terraform 1.11 or later and `fcm_key_wo_version`. Conflicts with `fcm_key`.
 - `fcm_key_wo_version` (Number) Version of `fcm_key_wo`. Terraform cannot detect changes to a write-only argument, so change this number (e.g. increment it) to upload a new FCM key. Like a change to `fcm_key`, changing it replaces the app credentials.
@@ -83,3 +86,16 @@ Required:
 Read-Only:
 
 - `id` (String) EAS Android Build Credential Id
+
+## Import
+
+Import is supported using the following syntax:
+
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
+
+```shell
+# Use the EAS app ID and Android package name. Match the existing Play
+# submission key and build credentials in configuration before applying.
+# If EAS manages signing, set lifecycle.ignore_changes = [build_credentials].
+terraform import expo_android_app_credentials.this '00000000-0000-0000-0000-000000000000/com.example.myapp'
+```
