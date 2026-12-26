@@ -1,9 +1,13 @@
 package appcredentials
 
 import (
+	"context"
 	"encoding/json"
-	"github.com/elevenode/terraform-provider-expo/provider/android/appcredentials/operations"
+	"fmt"
 	"strings"
+
+	"github.com/elevenode/terraform-provider-expo/provider/android/appcredentials/operations"
+	"github.com/hashicorp/go-cty/cty"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -16,6 +20,8 @@ func Resource() *schema.Resource {
 		CreateContext: operations.Create,
 		DeleteContext: operations.Delete,
 		UpdateContext: operations.Update,
+		CustomizeDiff: preventFCMMigration,
+		Importer:      &schema.ResourceImporter{StateContext: operations.Import},
 		Schema: map[string]*schema.Schema{
 			"id": {
 				Description: "EAS Android App Credential Id",
@@ -39,6 +45,14 @@ func Resource() *schema.Resource {
 				Type:        schema.TypeString,
 				Optional:    true,
 				ForceNew:    true,
+			},
+			"fcm_google_service_account_key_id": {
+				Description:   "EAS ID of an existing Google service account key for FCM V1. Changing the ID updates credentials in place. EAS cannot unset this key, so removing the argument keeps the current key. Conflicts with `fcm_key` and `fcm_key_wo`. To switch from either JSON input, first remove the credentials from state without destroying them and re-import them before using this ID.",
+				Type:          schema.TypeString,
+				Optional:      true,
+				Computed:      true,
+				ConflictsWith: []string{"fcm_key", "fcm_key_wo"},
+				ValidateFunc:  validation.StringIsNotEmpty,
 			},
 			"fcm_key": {
 				Description:   "JSON contents of the Google service account key used for FCM V1 push notifications. The key is stored in the Terraform state; use `fcm_key_wo` to keep it out. Conflicts with `fcm_key_wo`.",
@@ -114,4 +128,22 @@ func Resource() *schema.Resource {
 			},
 		},
 	}
+}
+
+// The computed ID may already match the configured ID. Only raw configuration
+// distinguishes an explicit reference from the ID retained on legacy rotation.
+func preventFCMMigration(_ context.Context, d *schema.ResourceDiff, _ any) error {
+	oldJSON, _ := d.GetChange("fcm_key")
+	oldVersion, _ := d.GetChange("fcm_key_wo_version")
+	if oldJSON == "" && oldVersion == 0 {
+		return nil
+	}
+	id, diags := d.GetRawConfigAt(cty.GetAttrPath("fcm_google_service_account_key_id"))
+	if diags.HasError() {
+		return fmt.Errorf("cannot determine whether an FCM key ID is configured")
+	}
+	if !id.IsNull() {
+		return fmt.Errorf("switching from fcm_key or fcm_key_wo to fcm_google_service_account_key_id would replace Android credentials: remove them from state without destroying them and re-import before using the ID")
+	}
+	return nil
 }

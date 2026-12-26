@@ -84,6 +84,8 @@ type PushKeyData = pushkey.Data
 type AndroidAppCredentialsData = androidappcredentials.Data
 type CreateAndroidAppCredentialsData = androidappcredentials.CreateData
 type GetAndroidAppCredentialsData = androidappcredentials.GetData
+type GetByIdentifierAndroidAppCredentialsData = androidappcredentials.GetByIdentifierData
+type SetAndroidFCMKeyData = androidappcredentials.SetFCMKeyData
 
 type AndroidAppBuildCredentialsData = androidappbuildcredentials.Data
 type GetAndroidAppBuildCredentialsData = androidappbuildcredentials.GetData

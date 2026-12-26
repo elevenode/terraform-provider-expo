@@ -44,9 +44,11 @@ func Read(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	if err := d.Set("google_service_account_key_id", data.GoogleServiceAccountKeyId); err != nil {
 		diags = append(diags, diag.FromErr(err)...)
 	}
-	// With fcm_key_wo the key must stay out of state, so only the regular
-	// fcm_key argument is refreshed from EAS.
-	if _, writeOnly := d.GetOk("fcm_key_wo_version"); !writeOnly {
+	if err := d.Set("fcm_google_service_account_key_id", data.FCMKeyId); err != nil {
+		diags = append(diags, diag.FromErr(err)...)
+	}
+	// Import and ID references must never populate the ForceNew JSON argument.
+	if _, managed := d.GetOk("fcm_key"); managed {
 		if err := d.Set("fcm_key", data.FCMKey); err != nil {
 			diags = append(diags, diag.FromErr(err)...)
 		}

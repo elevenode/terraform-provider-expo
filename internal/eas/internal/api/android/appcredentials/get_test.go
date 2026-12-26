@@ -7,7 +7,7 @@ import (
 	"github.com/elevenode/terraform-provider-expo/internal/eas/internal/utils"
 )
 
-func TestGetByIdentifier(t *testing.T) {
+func TestGetByID(t *testing.T) {
 	input := &GetData{
 		Id:    "test-id",
 		AppId: "test-app-id",
